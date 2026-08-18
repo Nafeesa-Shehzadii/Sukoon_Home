@@ -12,8 +12,14 @@ export function ProductPrice({
     <div aria-label="Price" className="product-price" role="group">
       {compareAtPrice ? (
         <div className="product-price-on-sale">
-          {price ? <Money data={price} /> : null}
+          {price ? (
+            <span>
+              <span className="sr-only">Sale price: </span>
+              <Money data={price} />
+            </span>
+          ) : null}
           <s>
+            <span className="sr-only">Original price: </span>
             <Money data={compareAtPrice} />
           </s>
         </div>

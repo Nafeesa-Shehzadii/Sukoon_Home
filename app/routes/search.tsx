@@ -14,7 +14,10 @@ import type {
 } from 'storefrontapi.generated';
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: `Hydrogen | Search`}];
+  return [
+    {title: 'Search | Sukoon Home'},
+    {name: 'robots', content: 'noindex, follow'},
+  ];
 };
 
 export async function loader({request, context}: Route.LoaderArgs) {
@@ -41,24 +44,67 @@ export default function SearchPage() {
   if (type === 'predictive') return null;
 
   return (
-    <div className="search">
-      <h1>Search</h1>
+    <div className="page-container" style={{paddingTop: '2rem', paddingBottom: '4rem'}}>
+      <div style={{marginBottom: '2rem'}}>
+        <p
+          className="font-sans"
+          style={{
+            fontSize: '0.6875rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.2em',
+            color: 'var(--color-warm-gray)',
+            marginBottom: '0.5rem',
+          }}
+        >
+          Find what you need
+        </p>
+        <h1
+          className="font-serif"
+          style={{fontSize: 'clamp(2rem, 4vw, 3rem)', letterSpacing: '-0.02em'}}
+        >
+          Search
+        </h1>
+      </div>
+
       <SearchForm>
         {({inputRef}) => (
-          <>
+          <div style={{display: 'flex', gap: '0.75rem', maxWidth: '600px', marginBottom: '2.5rem'}}>
+            <label htmlFor="search-input" className="sr-only">Search</label>
             <input
+              id="search-input"
               defaultValue={term}
               name="q"
-              placeholder="Search…"
+              placeholder="Search products, collections..."
               ref={inputRef}
               type="search"
+              aria-label="Search products"
+              style={{
+                flex: 1,
+                padding: '0.875rem 1.25rem',
+                border: '1px solid var(--color-border)',
+                fontSize: '0.9375rem',
+                fontFamily: 'inherit',
+                outline: 'none',
+                borderRadius: 0,
+              }}
             />
-            &nbsp;
-            <button type="submit">Search</button>
-          </>
+            <button
+              type="submit"
+              className="btn-primary"
+              style={{width: 'auto', padding: '0.875rem 2rem'}}
+            >
+              Search
+            </button>
+          </div>
         )}
       </SearchForm>
-      {error && <p style={{color: 'red'}}>{error}</p>}
+
+      {error && (
+        <p role="alert" style={{color: '#c53030', marginBottom: '1rem', fontSize: '0.875rem'}}>
+          {error}
+        </p>
+      )}
+
       {!term || !result?.total ? (
         <SearchResults.Empty />
       ) : (

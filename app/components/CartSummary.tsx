@@ -9,6 +9,41 @@ type CartSummaryProps = {
   layout: CartLayout;
 };
 
+const inputStyle: React.CSSProperties = {
+  flex: 1,
+  padding: '0.5rem 0.75rem',
+  border: '1px solid var(--color-border)',
+  fontSize: '0.875rem',
+  fontFamily: 'inherit',
+  outline: 'none',
+  borderRadius: 0,
+  minWidth: 0,
+};
+
+const applyBtnStyle: React.CSSProperties = {
+  padding: '0.5rem 1rem',
+  border: '1px solid var(--color-charcoal)',
+  fontSize: '0.6875rem',
+  textTransform: 'uppercase',
+  letterSpacing: '0.08em',
+  background: 'transparent',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  whiteSpace: 'nowrap',
+};
+
+const removeLinkStyle: React.CSSProperties = {
+  marginLeft: '0.5rem',
+  fontSize: '0.75rem',
+  color: 'var(--color-warm-gray)',
+  textDecoration: 'underline',
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  padding: 0,
+  fontFamily: 'inherit',
+};
+
 export function CartSummary({cart, layout}: CartSummaryProps) {
   const className =
     layout === 'page' ? 'cart-summary-page' : 'cart-summary-aside';
@@ -20,10 +55,23 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
 
   return (
     <div aria-labelledby={summaryId} className={className}>
-      <h4 id={summaryId}>Totals</h4>
+      <h4
+        id={summaryId}
+        className="font-sans"
+        style={{
+          fontSize: '0.6875rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.12em',
+          fontWeight: 500,
+          color: 'var(--color-warm-gray)',
+          marginBottom: '1rem',
+        }}
+      >
+        Order Summary
+      </h4>
       <dl role="group" className="cart-subtotal">
-        <dt>Subtotal</dt>
-        <dd>
+        <dt style={{fontSize: '0.875rem'}}>Subtotal</dt>
+        <dd style={{fontSize: '0.875rem', fontWeight: 500}}>
           {cart?.cost?.subtotalAmount?.amount ? (
             <Money data={cart?.cost?.subtotalAmount} />
           ) : (
@@ -41,6 +89,15 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         giftCardHeadingId={giftCardHeadingId}
         giftCardInputId={giftCardInputId}
       />
+      <p
+        style={{
+          fontSize: '0.75rem',
+          color: 'var(--color-warm-gray)',
+          marginBottom: '1rem',
+        }}
+      >
+        Shipping &amp; taxes calculated at checkout.
+      </p>
       <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
     </div>
   );
@@ -50,12 +107,14 @@ function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
   if (!checkoutUrl) return null;
 
   return (
-    <div>
-      <a href={checkoutUrl} target="_self">
-        <p>Continue to Checkout &rarr;</p>
-      </a>
-      <br />
-    </div>
+    <a
+      href={checkoutUrl}
+      target="_self"
+      className="btn-primary"
+      style={{display: 'block'}}
+    >
+      Checkout
+    </a>
   );
 }
 
@@ -74,20 +133,36 @@ function CartDiscounts({
       ?.map(({code}) => code) || [];
 
   return (
-    <section aria-label="Discounts">
-      {/* Have existing discount, display it with a remove option */}
+    <section aria-label="Discounts" style={{marginBottom: '1rem'}}>
       <dl hidden={!codes.length}>
         <div>
-          <dt id={discountsHeadingId}>Discounts</dt>
+          <dt
+            id={discountsHeadingId}
+            style={{fontSize: '0.75rem', color: 'var(--color-warm-gray)'}}
+          >
+            Discounts
+          </dt>
           <UpdateDiscountForm>
             <div
               className="cart-discount"
               role="group"
               aria-labelledby={discountsHeadingId}
             >
-              <code>{codes?.join(', ')}</code>
-              &nbsp;
-              <button type="submit" aria-label="Remove discount">
+              <code
+                style={{
+                  fontSize: '0.75rem',
+                  background: 'var(--color-cream)',
+                  padding: '0.125rem 0.5rem',
+                  borderRadius: 0,
+                }}
+              >
+                {codes?.join(', ')}
+              </code>
+              <button
+                type="submit"
+                aria-label="Remove discount"
+                style={removeLinkStyle}
+              >
                 Remove
               </button>
             </div>
@@ -95,9 +170,8 @@ function CartDiscounts({
         </div>
       </dl>
 
-      {/* Show an input to apply a discount */}
       <UpdateDiscountForm discountCodes={codes}>
-        <div>
+        <div style={{display: 'flex', gap: '0.5rem'}}>
           <label htmlFor={discountCodeInputId} className="sr-only">
             Discount code
           </label>
@@ -106,9 +180,13 @@ function CartDiscounts({
             type="text"
             name="discountCode"
             placeholder="Discount code"
+            style={inputStyle}
           />
-          &nbsp;
-          <button type="submit" aria-label="Apply discount code">
+          <button
+            type="submit"
+            aria-label="Apply discount code"
+            style={applyBtnStyle}
+          >
             Apply
           </button>
         </div>
@@ -193,10 +271,19 @@ function CartGiftCard({
   };
 
   return (
-    <section aria-label="Gift cards">
+    <section aria-label="Gift cards" style={{marginBottom: '1rem'}}>
       {giftCardCodes && giftCardCodes.length > 0 && (
         <dl>
-          <dt id={giftCardHeadingId}>Applied Gift Card(s)</dt>
+          <dt
+            id={giftCardHeadingId}
+            style={{
+              fontSize: '0.75rem',
+              color: 'var(--color-warm-gray)',
+              marginBottom: '0.25rem',
+            }}
+          >
+            Applied Gift Card(s)
+          </dt>
           {giftCardCodes.map((giftCard) => (
             <dd key={giftCard.id} className="cart-discount">
               <RemoveGiftCardForm
@@ -211,9 +298,19 @@ function CartGiftCard({
                   }
                 }}
               >
-                <code>***{giftCard.lastCharacters}</code>
-                &nbsp;
-                <Money data={giftCard.amountUsed} />
+                <code
+                  style={{
+                    fontSize: '0.75rem',
+                    background: 'var(--color-cream)',
+                    padding: '0.125rem 0.5rem',
+                    borderRadius: 0,
+                  }}
+                >
+                  ***{giftCard.lastCharacters}
+                </code>
+                <span style={{marginLeft: '0.25rem', fontSize: '0.75rem'}}>
+                  <Money data={giftCard.amountUsed} />
+                </span>
               </RemoveGiftCardForm>
             </dd>
           ))}
@@ -221,7 +318,7 @@ function CartGiftCard({
       )}
 
       <AddGiftCardForm fetcherKey="gift-card-add">
-        <div>
+        <div style={{display: 'flex', gap: '0.5rem'}}>
           <label htmlFor={giftCardInputId} className="sr-only">
             Gift card code
           </label>
@@ -231,12 +328,13 @@ function CartGiftCard({
             name="giftCardCode"
             placeholder="Gift card code"
             ref={giftCardCodeInput}
+            style={inputStyle}
           />
-          &nbsp;
           <button
             type="submit"
             disabled={giftCardAddFetcher.state !== 'idle'}
             aria-label="Apply gift card code"
+            style={{...applyBtnStyle, opacity: giftCardAddFetcher.state !== 'idle' ? 0.4 : 1}}
           >
             Apply
           </button>
@@ -286,12 +384,12 @@ function RemoveGiftCardForm({
       }}
     >
       {children}
-      &nbsp;
       <button
         type="submit"
         aria-label={`Remove gift card ending in ${lastCharacters}`}
         onClick={onRemoveClick}
         ref={buttonRef}
+        style={removeLinkStyle}
       >
         Remove
       </button>

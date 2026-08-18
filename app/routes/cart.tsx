@@ -5,7 +5,10 @@ import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: `Hydrogen | Cart`}];
+  return [
+    {title: 'Cart | Sukoon Home'},
+    {name: 'robots', content: 'noindex, nofollow'},
+  ];
 };
 
 export const headers: HeadersFunction = ({actionHeaders}) => actionHeaders;
@@ -37,12 +40,10 @@ export async function action({request, context}: Route.ActionArgs) {
     case CartForm.ACTIONS.DiscountCodesUpdate: {
       const formDiscountCode = inputs.discountCode;
 
-      // User inputted discount code
       const discountCodes = (
         formDiscountCode ? [formDiscountCode] : []
       ) as string[];
 
-      // Combine discount codes already applied on cart
       discountCodes.push(...inputs.discountCodes);
 
       result = await cart.updateDiscountCodes(discountCodes);
@@ -105,8 +106,30 @@ export default function Cart() {
   const cart = useLoaderData<typeof loader>();
 
   return (
-    <div className="cart">
-      <h1>Cart</h1>
+    <div style={{maxWidth: '960px', margin: '0 auto', padding: '2rem var(--page-gutter) 4rem'}}>
+      <div style={{marginBottom: '2.5rem'}}>
+        <p
+          className="font-sans"
+          style={{
+            fontSize: '0.6875rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.2em',
+            color: 'var(--color-warm-gray)',
+            marginBottom: '0.5rem',
+          }}
+        >
+          Shopping
+        </p>
+        <h1
+          className="font-serif"
+          style={{
+            fontSize: 'clamp(2rem, 4vw, 3rem)',
+            letterSpacing: '-0.02em',
+          }}
+        >
+          Your Cart
+        </h1>
+      </div>
       <CartMain layout="page" cart={cart} />
     </div>
   );

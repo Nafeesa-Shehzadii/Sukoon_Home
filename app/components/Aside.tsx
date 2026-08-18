@@ -3,6 +3,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {useId} from 'react';
@@ -14,16 +15,6 @@ type AsideContextValue = {
   close: () => void;
 };
 
-/**
- * A side bar component with Overlay
- * @example
- * ```jsx
- * <Aside type="search" heading="SEARCH">
- *  <input type="search" />
- *  ...
- * </Aside>
- * ```
- */
 export function Aside({
   children,
   heading,
@@ -36,10 +27,17 @@ export function Aside({
   const {type: activeType, close} = useAside();
   const expanded = type === activeType;
   const id = useId();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     const abortController = new AbortController();
 
     if (expanded) {
+      // Focus the close button when opened
+      requestAnimationFrame(() => {
+        closeButtonRef.current?.focus();
+      });
+
       document.addEventListener(
         'keydown',
         function handler(event: KeyboardEvent) {
@@ -55,20 +53,30 @@ export function Aside({
 
   return (
     <div
-      aria-modal
+      aria-modal={expanded ? 'true' : undefined}
       className={`overlay ${expanded ? 'expanded' : ''}`}
-      role="dialog"
-      aria-labelledby={id}
+      role={expanded ? 'dialog' : undefined}
+      aria-labelledby={expanded ? id : undefined}
     >
-      <button className="close-outside" onClick={close} />
-      <aside>
+      <button
+        className="close-outside"
+        onClick={close}
+        aria-label="Close panel"
+        tabIndex={-1}
+      />
+      <aside role="complementary">
         <header>
           <h3 id={id}>{heading}</h3>
-          <button className="close reset" onClick={close} aria-label="Close">
+          <button
+            className="close reset"
+            onClick={close}
+            aria-label={`Close ${heading}`}
+            ref={closeButtonRef}
+          >
             &times;
           </button>
         </header>
-        <main>{children}</main>
+        <div className="aside-content">{children}</div>
       </aside>
     </div>
   );

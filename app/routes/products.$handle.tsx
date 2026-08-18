@@ -12,31 +12,62 @@ import {ProductPrice} from '~/components/ProductPrice';
 import {ProductImage} from '~/components/ProductImage';
 import {ProductForm} from '~/components/ProductForm';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {useState} from 'react';
 
 export const meta: Route.MetaFunction = ({data}) => {
+  const product = data?.product;
+  const variant = product?.selectedOrFirstAvailableVariant;
+  const title = product?.title ?? '';
+  const description =
+    product?.description?.substring(0, 155) ??
+    `Shop ${title} at Sukoon Home.`;
+  const image = variant?.image?.url ?? '';
+
   return [
-    {title: `Hydrogen | ${data?.product.title ?? ''}`},
+    {title: `${title} | Sukoon Home`},
+    {name: 'description', content: description},
+    {property: 'og:title', content: `${title} | Sukoon Home`},
+    {property: 'og:description', content: description},
+    {property: 'og:type', content: 'product'},
+    {property: 'og:image', content: image},
+    {property: 'og:url', content: `/products/${product?.handle}`},
     {
-      rel: 'canonical',
-      href: `/products/${data?.product.handle}`,
+      name: 'twitter:title',
+      content: `${title} | Sukoon Home`,
+    },
+    {name: 'twitter:description', content: description},
+    {name: 'twitter:image', content: image},
+    {
+      'script:ld+json': {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: title,
+        description,
+        image,
+        brand: {
+          '@type': 'Brand',
+          name: product?.vendor ?? 'Sukoon Home',
+        },
+        offers: {
+          '@type': 'Offer',
+          url: `/products/${product?.handle}`,
+          priceCurrency: variant?.price?.currencyCode ?? 'USD',
+          price: variant?.price?.amount ?? '0',
+          availability: variant?.availableForSale
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/OutOfStock',
+        },
+      },
     },
   ];
 };
 
 export async function loader(args: Route.LoaderArgs) {
-  // Start fetching non-critical data without blocking time to first byte
   const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
   const criticalData = await loadCriticalData(args);
-
   return {...deferredData, ...criticalData};
 }
 
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- */
 async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
   const {storefront} = context;
@@ -49,76 +80,100 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     storefront.query(PRODUCT_QUERY, {
       variables: {handle, selectedOptions: getSelectedProductOptions(request)},
     }),
-    // Add other queries here, so that they are loaded in parallel
   ]);
 
   if (!product?.id) {
     throw new Response(null, {status: 404});
   }
 
-  // The API handle might be localized, so redirect to the localized handle
   redirectIfHandleIsLocalized(request, {handle, data: product});
 
-  return {
-    product,
-  };
+  return {product};
 }
 
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- */
 function loadDeferredData({context, params}: Route.LoaderArgs) {
-  // Put any API calls that is not critical to be available on first page render
-  // For example: product reviews, product recommendations, social feeds.
-
   return {};
 }
 
 export default function Product() {
   const {product} = useLoaderData<typeof loader>();
 
-  // Optimistically selects a variant with given available variant information
   const selectedVariant = useOptimisticVariant(
     product.selectedOrFirstAvailableVariant,
     getAdjacentAndFirstAvailableVariants(product),
   );
 
-  // Sets the search param to the selected variant without navigation
-  // only when no search params are set in the url
   useSelectedOptionInUrlParam(selectedVariant.selectedOptions);
 
-  // Get the product options array
   const productOptions = getProductOptions({
     ...product,
     selectedOrFirstAvailableVariant: selectedVariant,
   });
 
-  const {title, descriptionHtml} = product;
+  const {title, descriptionHtml, vendor} = product;
 
   return (
     <div className="product">
       <ProductImage image={selectedVariant?.image} />
       <div className="product-main">
+        {vendor && (
+          <p
+            className="font-sans"
+            style={{
+              fontSize: '0.6875rem',
+              textTransform: 'uppercase',
+              letterSpacing: '0.15em',
+              color: 'var(--color-warm-gray)',
+              marginBottom: '0.5rem',
+            }}
+          >
+            {vendor}
+          </p>
+        )}
         <h1>{title}</h1>
         <ProductPrice
           price={selectedVariant?.price}
           compareAtPrice={selectedVariant?.compareAtPrice}
         />
-        <br />
+        <div
+          style={{
+            margin: '1.5rem 0',
+            height: '1px',
+            background: 'var(--color-border)',
+          }}
+        />
         <ProductForm
           productOptions={productOptions}
           selectedVariant={selectedVariant}
         />
-        <br />
-        <br />
-        <p>
-          <strong>Description</strong>
-        </p>
-        <br />
-        <div dangerouslySetInnerHTML={{__html: descriptionHtml}} />
-        <br />
+        <div style={{marginTop: '2rem'}}>
+          <Accordion title="Description" defaultOpen>
+            <div
+              className="accordion-body"
+              dangerouslySetInnerHTML={{__html: descriptionHtml}}
+            />
+          </Accordion>
+          <Accordion title="Shipping & Returns">
+            <div className="accordion-body">
+              <p>Free shipping on orders over $100.</p>
+              <p>
+                Standard delivery takes 5-7 business days. Express shipping
+                available at checkout.
+              </p>
+              <p>
+                Easy returns within 30 days. Items must be unused and in
+                original packaging.
+              </p>
+            </div>
+          </Accordion>
+          <Accordion title="Care Instructions">
+            <div className="accordion-body">
+              <p>Machine wash cold with like colors on a gentle cycle.</p>
+              <p>Tumble dry low or line dry for best results.</p>
+              <p>Do not bleach. Iron on low heat if needed.</p>
+            </div>
+          </Accordion>
+        </div>
       </div>
       <Analytics.ProductView
         data={{
@@ -135,6 +190,71 @@ export default function Product() {
           ],
         }}
       />
+    </div>
+  );
+}
+
+function Accordion({
+  title,
+  children,
+  defaultOpen = false,
+}: {
+  title: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
+  return (
+    <div style={{borderBottom: '1px solid var(--color-border)'}}>
+      <button
+        type="button"
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '1rem 0',
+          textAlign: 'left',
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          fontFamily: 'inherit',
+        }}
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+      >
+        <span
+          className="font-sans"
+          style={{fontSize: '0.875rem', fontWeight: 500, letterSpacing: '0.02em'}}
+        >
+          {title}
+        </span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          style={{
+            transition: 'transform 0.3s ease',
+            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+          }}
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      <div
+        style={{
+          overflow: 'hidden',
+          transition: 'max-height 0.3s ease, padding-bottom 0.3s ease',
+          maxHeight: isOpen ? '600px' : '0',
+          paddingBottom: isOpen ? '1rem' : '0',
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 }

@@ -13,7 +13,6 @@ export type CartMainProps = {
 };
 
 export type LineItemChildrenMap = {[parentId: string]: CartLine[]};
-/** Returns a map of all line items and their children. */
 function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
   const children: LineItemChildrenMap = {};
   for (const line of lines) {
@@ -32,13 +31,8 @@ function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
   }
   return children;
 }
-/**
- * The main cart component that displays the cart items and summary.
- * It is used by both the /cart route and the cart aside dialog.
- */
+
 export function CartMain({layout, cart: originalCart}: CartMainProps) {
-  // The useOptimisticCart hook applies pending actions to the cart
-  // so the user immediately sees feedback when they modify the cart.
   const cart = useOptimisticCart(originalCart);
 
   const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
@@ -53,33 +47,34 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
     <section
       className={className}
       aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}
+      style={{padding: 0}}
     >
       <CartEmpty hidden={linesCount} layout={layout} />
       <div className="cart-details">
         <p id="cart-lines" className="sr-only">
           Line items
         </p>
-        <div>
-          <ul aria-labelledby="cart-lines">
-            {(cart?.lines?.nodes ?? []).map((line) => {
-              // we do not render non-parent lines at the root of the cart
-              if (
-                'parentRelationship' in line &&
-                line.parentRelationship?.parent
-              ) {
-                return null;
-              }
-              return (
-                <CartLineItem
-                  key={line.id}
-                  line={line}
-                  layout={layout}
-                  childrenMap={childrenMap}
-                />
-              );
-            })}
-          </ul>
-        </div>
+        <ul
+          aria-labelledby="cart-lines"
+          style={{listStyle: 'none', padding: 0, margin: 0}}
+        >
+          {(cart?.lines?.nodes ?? []).map((line) => {
+            if (
+              'parentRelationship' in line &&
+              line.parentRelationship?.parent
+            ) {
+              return null;
+            }
+            return (
+              <CartLineItem
+                key={line.id}
+                line={line}
+                layout={layout}
+                childrenMap={childrenMap}
+              />
+            );
+          })}
+        </ul>
         {cartHasItems && <CartSummary cart={cart} layout={layout} />}
       </div>
     </section>
@@ -94,15 +89,24 @@ function CartEmpty({
 }) {
   const {close} = useAside();
   return (
-    <div hidden={hidden}>
-      <br />
-      <p>
-        Looks like you haven&rsquo;t added anything yet, let&rsquo;s get you
-        started!
+    <div hidden={hidden} style={{textAlign: 'center', padding: '3rem 0'}}>
+      <p
+        className="font-serif"
+        style={{fontSize: '1.25rem', marginBottom: '0.5rem'}}
+      >
+        Your cart is empty
       </p>
-      <br />
-      <Link to="/collections" onClick={close} prefetch="viewport">
-        Continue shopping →
+      <p
+        style={{
+          color: 'var(--color-warm-gray)',
+          fontSize: '0.875rem',
+          marginBottom: '1.5rem',
+        }}
+      >
+        Looks like you haven&rsquo;t added anything yet.
+      </p>
+      <Link to="/collections" onClick={close} prefetch="viewport" className="btn-outline">
+        Continue Shopping
       </Link>
     </div>
   );

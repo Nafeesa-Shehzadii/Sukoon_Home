@@ -12,6 +12,13 @@ export function shouldRevalidate() {
   return true;
 }
 
+export const meta: Route.MetaFunction = () => {
+  return [
+    {title: 'My Account | Sukoon Home'},
+    {name: 'robots', content: 'noindex, nofollow'},
+  ];
+};
+
 export async function loader({context}: Route.LoaderArgs) {
   const {customerAccount} = context;
   const {data, errors} = await customerAccount.query(CUSTOMER_DETAILS_QUERY, {
@@ -44,54 +51,94 @@ export default function AccountLayout() {
     : 'Account Details';
 
   return (
-    <div className="account">
-      <h1>{heading}</h1>
-      <br />
+    <div className="page-container" style={{paddingTop: '2rem', paddingBottom: '4rem'}}>
+      <div style={{marginBottom: '2rem'}}>
+        <p
+          className="font-sans"
+          style={{
+            fontSize: '0.6875rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.2em',
+            color: 'var(--color-warm-gray)',
+            marginBottom: '0.5rem',
+          }}
+        >
+          My Account
+        </p>
+        <h1
+          className="font-serif"
+          style={{fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', letterSpacing: '-0.02em'}}
+        >
+          {heading}
+        </h1>
+      </div>
       <AccountMenu />
-      <br />
-      <br />
-      <Outlet context={{customer}} />
+      <div style={{marginTop: '2rem'}}>
+        <Outlet context={{customer}} />
+      </div>
     </div>
   );
 }
 
 function AccountMenu() {
-  function isActiveStyle({
-    isActive,
-    isPending,
-  }: {
-    isActive: boolean;
-    isPending: boolean;
-  }) {
-    return {
-      fontWeight: isActive ? 'bold' : undefined,
-      color: isPending ? 'grey' : 'black',
-    };
-  }
-
   return (
-    <nav role="navigation">
-      <NavLink to="/account/orders" style={isActiveStyle}>
-        Orders &nbsp;
-      </NavLink>
-      &nbsp;|&nbsp;
-      <NavLink to="/account/profile" style={isActiveStyle}>
-        &nbsp; Profile &nbsp;
-      </NavLink>
-      &nbsp;|&nbsp;
-      <NavLink to="/account/addresses" style={isActiveStyle}>
-        &nbsp; Addresses &nbsp;
-      </NavLink>
-      &nbsp;|&nbsp;
-      <Logout />
+    <nav
+      aria-label="Account navigation"
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '0.25rem',
+        borderBottom: '1px solid var(--color-border)',
+        paddingBottom: 0,
+      }}
+    >
+      {[
+        {to: '/account/orders', label: 'Orders'},
+        {to: '/account/profile', label: 'Profile'},
+        {to: '/account/addresses', label: 'Addresses'},
+      ].map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          style={({isActive}) => ({
+            fontFamily: 'var(--font-sans)',
+            fontSize: '0.8125rem',
+            fontWeight: 500,
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
+            padding: '0.75rem 1.25rem',
+            color: isActive ? 'var(--color-charcoal)' : 'var(--color-warm-gray)',
+            borderBottom: isActive ? '2px solid var(--color-charcoal)' : '2px solid transparent',
+            transition: 'all 0.2s ease',
+            marginBottom: '-1px',
+          })}
+        >
+          {item.label}
+        </NavLink>
+      ))}
+      <Form
+        method="POST"
+        action="/account/logout"
+        style={{marginLeft: 'auto', display: 'flex', alignItems: 'center'}}
+      >
+        <button
+          type="submit"
+          style={{
+            fontFamily: 'var(--font-sans)',
+            fontSize: '0.75rem',
+            letterSpacing: '0.04em',
+            color: 'var(--color-warm-gray)',
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '0.75rem 0',
+            textDecoration: 'underline',
+            textUnderlineOffset: '3px',
+          }}
+        >
+          Sign Out
+        </button>
+      </Form>
     </nav>
-  );
-}
-
-function Logout() {
-  return (
-    <Form className="account-logout" method="POST" action="/account/logout">
-      &nbsp;<button type="submit">Sign out</button>
-    </Form>
   );
 }

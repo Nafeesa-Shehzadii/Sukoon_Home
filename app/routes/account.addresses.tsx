@@ -17,6 +17,7 @@ import {
   DELETE_ADDRESS_MUTATION,
   CREATE_ADDRESS_MUTATION,
 } from '~/graphql/customer-account/CustomerAddressMutations';
+import {useState} from 'react';
 
 export type ActionResponse = {
   addressId?: string | null;
@@ -28,12 +29,11 @@ export type ActionResponse = {
 };
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: 'Addresses'}];
+  return [{title: 'Addresses | Sukoon Home'}];
 };
 
 export async function loader({context}: Route.LoaderArgs) {
   await context.customerAccount.handleAuthStatus();
-
   return {};
 }
 
@@ -42,319 +42,270 @@ export async function action({request, context}: Route.ActionArgs) {
 
   try {
     const form = await request.formData();
+    const addressId = form.has('addressId') ? String(form.get('addressId')) : null;
+    if (!addressId) throw new Error('You must provide an address id.');
 
-    const addressId = form.has('addressId')
-      ? String(form.get('addressId'))
-      : null;
-    if (!addressId) {
-      throw new Error('You must provide an address id.');
-    }
-
-    // this will ensure redirecting to login never happen for mutatation
     const isLoggedIn = await customerAccount.isLoggedIn();
     if (!isLoggedIn) {
-      return data(
-        {error: {[addressId]: 'Unauthorized'}},
-        {
-          status: 401,
-        },
-      );
+      return data({error: {[addressId]: 'Unauthorized'}}, {status: 401});
     }
 
-    const defaultAddress = form.has('defaultAddress')
-      ? String(form.get('defaultAddress')) === 'on'
-      : false;
+    const defaultAddress = form.has('defaultAddress') ? String(form.get('defaultAddress')) === 'on' : false;
     const address: CustomerAddressInput = {};
     const keys: (keyof CustomerAddressInput)[] = [
-      'address1',
-      'address2',
-      'city',
-      'company',
-      'territoryCode',
-      'firstName',
-      'lastName',
-      'phoneNumber',
-      'zoneCode',
-      'zip',
+      'address1', 'address2', 'city', 'company', 'territoryCode',
+      'firstName', 'lastName', 'phoneNumber', 'zoneCode', 'zip',
     ];
 
     for (const key of keys) {
       const value = form.get(key);
-      if (typeof value === 'string') {
-        address[key] = value;
-      }
+      if (typeof value === 'string') address[key] = value;
     }
 
     switch (request.method) {
       case 'POST': {
-        // handle new address creation
         try {
-          const {data, errors} = await customerAccount.mutate(
-            CREATE_ADDRESS_MUTATION,
-            {
-              variables: {
-                address,
-                defaultAddress,
-                language: customerAccount.i18n.language,
-              },
-            },
-          );
-
-          if (errors?.length) {
-            throw new Error(errors[0].message);
-          }
-
-          if (data?.customerAddressCreate?.userErrors?.length) {
-            throw new Error(data?.customerAddressCreate?.userErrors[0].message);
-          }
-
-          if (!data?.customerAddressCreate?.customerAddress) {
-            throw new Error('Customer address create failed.');
-          }
-
-          return {
-            error: null,
-            createdAddress: data?.customerAddressCreate?.customerAddress,
-            defaultAddress,
-          };
+          const {data: result, errors} = await customerAccount.mutate(CREATE_ADDRESS_MUTATION, {
+            variables: {address, defaultAddress, language: customerAccount.i18n.language},
+          });
+          if (errors?.length) throw new Error(errors[0].message);
+          if (result?.customerAddressCreate?.userErrors?.length) throw new Error(result.customerAddressCreate.userErrors[0].message);
+          if (!result?.customerAddressCreate?.customerAddress) throw new Error('Customer address create failed.');
+          return {error: null, createdAddress: result.customerAddressCreate.customerAddress, defaultAddress};
         } catch (error: unknown) {
-          if (error instanceof Error) {
-            return data(
-              {error: {[addressId]: error.message}},
-              {
-                status: 400,
-              },
-            );
-          }
-          return data(
-            {error: {[addressId]: error}},
-            {
-              status: 400,
-            },
-          );
+          return data({error: {[addressId]: error instanceof Error ? error.message : String(error)}}, {status: 400});
         }
       }
-
       case 'PUT': {
-        // handle address updates
         try {
-          const {data, errors} = await customerAccount.mutate(
-            UPDATE_ADDRESS_MUTATION,
-            {
-              variables: {
-                address,
-                addressId: decodeURIComponent(addressId),
-                defaultAddress,
-                language: customerAccount.i18n.language,
-              },
-            },
-          );
-
-          if (errors?.length) {
-            throw new Error(errors[0].message);
-          }
-
-          if (data?.customerAddressUpdate?.userErrors?.length) {
-            throw new Error(data?.customerAddressUpdate?.userErrors[0].message);
-          }
-
-          if (!data?.customerAddressUpdate?.customerAddress) {
-            throw new Error('Customer address update failed.');
-          }
-
-          return {
-            error: null,
-            updatedAddress: address,
-            defaultAddress,
-          };
+          const {data: result, errors} = await customerAccount.mutate(UPDATE_ADDRESS_MUTATION, {
+            variables: {address, addressId: decodeURIComponent(addressId), defaultAddress, language: customerAccount.i18n.language},
+          });
+          if (errors?.length) throw new Error(errors[0].message);
+          if (result?.customerAddressUpdate?.userErrors?.length) throw new Error(result.customerAddressUpdate.userErrors[0].message);
+          if (!result?.customerAddressUpdate?.customerAddress) throw new Error('Customer address update failed.');
+          return {error: null, updatedAddress: address, defaultAddress};
         } catch (error: unknown) {
-          if (error instanceof Error) {
-            return data(
-              {error: {[addressId]: error.message}},
-              {
-                status: 400,
-              },
-            );
-          }
-          return data(
-            {error: {[addressId]: error}},
-            {
-              status: 400,
-            },
-          );
+          return data({error: {[addressId]: error instanceof Error ? error.message : String(error)}}, {status: 400});
         }
       }
-
       case 'DELETE': {
-        // handles address deletion
         try {
-          const {data, errors} = await customerAccount.mutate(
-            DELETE_ADDRESS_MUTATION,
-            {
-              variables: {
-                addressId: decodeURIComponent(addressId),
-                language: customerAccount.i18n.language,
-              },
-            },
-          );
-
-          if (errors?.length) {
-            throw new Error(errors[0].message);
-          }
-
-          if (data?.customerAddressDelete?.userErrors?.length) {
-            throw new Error(data?.customerAddressDelete?.userErrors[0].message);
-          }
-
-          if (!data?.customerAddressDelete?.deletedAddressId) {
-            throw new Error('Customer address delete failed.');
-          }
-
+          const {data: result, errors} = await customerAccount.mutate(DELETE_ADDRESS_MUTATION, {
+            variables: {addressId: decodeURIComponent(addressId), language: customerAccount.i18n.language},
+          });
+          if (errors?.length) throw new Error(errors[0].message);
+          if (result?.customerAddressDelete?.userErrors?.length) throw new Error(result.customerAddressDelete.userErrors[0].message);
+          if (!result?.customerAddressDelete?.deletedAddressId) throw new Error('Customer address delete failed.');
           return {error: null, deletedAddress: addressId};
         } catch (error: unknown) {
-          if (error instanceof Error) {
-            return data(
-              {error: {[addressId]: error.message}},
-              {
-                status: 400,
-              },
-            );
-          }
-          return data(
-            {error: {[addressId]: error}},
-            {
-              status: 400,
-            },
-          );
+          return data({error: {[addressId]: error instanceof Error ? error.message : String(error)}}, {status: 400});
         }
       }
-
-      default: {
-        return data(
-          {error: {[addressId]: 'Method not allowed'}},
-          {
-            status: 405,
-          },
-        );
-      }
+      default:
+        return data({error: {[addressId]: 'Method not allowed'}}, {status: 405});
     }
   } catch (error: unknown) {
-    if (error instanceof Error) {
-      return data(
-        {error: error.message},
-        {
-          status: 400,
-        },
-      );
-    }
-    return data(
-      {error},
-      {
-        status: 400,
-      },
-    );
+    return data({error: error instanceof Error ? error.message : String(error)}, {status: 400});
   }
 }
+
+const fieldStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '0.75rem 1rem',
+  border: '1px solid var(--color-border)',
+  fontSize: '0.9375rem',
+  fontFamily: 'inherit',
+  outline: 'none',
+  borderRadius: 0,
+};
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: '0.8125rem',
+  fontWeight: 500,
+  letterSpacing: '0.04em',
+  marginBottom: '0.375rem',
+  color: 'var(--color-charcoal)',
+};
 
 export default function Addresses() {
   const {customer} = useOutletContext<{customer: CustomerFragment}>();
   const {defaultAddress, addresses} = customer;
 
   return (
-    <div className="account-addresses">
-      <h2>Addresses</h2>
-      <br />
-      <div>
-        <div>
-          <legend>Create address</legend>
-          <NewAddressForm key={addresses.nodes.length} />
+    <div>
+      <h2 className="font-serif" style={{fontSize: '1.5rem', marginBottom: '1.5rem'}}>
+        Addresses
+      </h2>
+
+      <NewAddressForm key={addresses.nodes.length} />
+
+      {addresses.nodes.length > 0 && (
+        <div style={{marginTop: '2rem'}}>
+          <h3
+            className="font-sans"
+            style={{fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 500, color: 'var(--color-warm-gray)', marginBottom: '1rem'}}
+          >
+            Saved Addresses
+          </h3>
+          <div style={{display: 'grid', gridTemplateColumns: '1fr', gap: '1rem'}}>
+            {addresses.nodes.map((address) => (
+              <ExistingAddressCard
+                key={address.id}
+                address={address}
+                defaultAddress={defaultAddress}
+              />
+            ))}
+          </div>
         </div>
-        <br />
-        <hr />
-        <br />
-        {!addresses.nodes.length ? (
-          <p>You have no addresses saved.</p>
-        ) : (
-          <ExistingAddresses
-            addresses={addresses}
-            defaultAddress={defaultAddress}
-          />
-        )}
-      </div>
+      )}
     </div>
   );
 }
 
 function NewAddressForm() {
+  const [isOpen, setIsOpen] = useState(false);
+
   const newAddress = {
-    address1: '',
-    address2: '',
-    city: '',
-    company: '',
-    territoryCode: '',
-    firstName: '',
-    id: 'new',
-    lastName: '',
-    phoneNumber: '',
-    zoneCode: '',
-    zip: '',
+    address1: '', address2: '', city: '', company: '', territoryCode: '',
+    firstName: '', id: 'new', lastName: '', phoneNumber: '', zoneCode: '', zip: '',
   } as CustomerAddressInput;
 
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        className="btn-outline"
+        style={{padding: '0.75rem 1.5rem', fontSize: '0.6875rem'}}
+        onClick={() => setIsOpen(true)}
+      >
+        + Add New Address
+      </button>
+    );
+  }
+
   return (
-    <AddressForm
-      addressId={'NEW_ADDRESS_ID'}
-      address={newAddress}
-      defaultAddress={null}
-    >
-      {({stateForMethod}) => (
-        <div>
-          <button
-            disabled={stateForMethod('POST') !== 'idle'}
-            formMethod="POST"
-            type="submit"
-          >
-            {stateForMethod('POST') !== 'idle' ? 'Creating' : 'Create'}
-          </button>
-        </div>
-      )}
-    </AddressForm>
+    <div style={{border: '1px solid var(--color-border)', padding: '1.5rem', maxWidth: '600px'}}>
+      <h3 className="font-sans" style={{fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 500, color: 'var(--color-warm-gray)', marginBottom: '1rem'}}>
+        New Address
+      </h3>
+      <AddressForm addressId="NEW_ADDRESS_ID" address={newAddress} defaultAddress={null}>
+        {({stateForMethod}) => (
+          <div style={{display: 'flex', gap: '0.5rem', marginTop: '1rem'}}>
+            <button
+              disabled={stateForMethod('POST') !== 'idle'}
+              formMethod="POST"
+              type="submit"
+              className="btn-primary"
+              style={{width: 'auto', padding: '0.75rem 1.5rem'}}
+            >
+              {stateForMethod('POST') !== 'idle' ? 'Saving...' : 'Save Address'}
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{padding: '0.75rem 1.5rem'}}
+              onClick={() => setIsOpen(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+      </AddressForm>
+    </div>
   );
 }
 
-function ExistingAddresses({
-  addresses,
+function ExistingAddressCard({
+  address,
   defaultAddress,
-}: Pick<CustomerFragment, 'addresses' | 'defaultAddress'>) {
+}: {
+  address: AddressFragment;
+  defaultAddress: CustomerFragment['defaultAddress'];
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const isDefault = defaultAddress?.id === address.id;
+
+  if (!isEditing) {
+    return (
+      <div style={{border: '1px solid var(--color-border)', padding: '1.25rem 1.5rem'}}>
+        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start'}}>
+          <div style={{fontSize: '0.9375rem', lineHeight: 1.6}}>
+            <p style={{fontWeight: 500}}>
+              {address.firstName} {address.lastName}
+              {isDefault && (
+                <span style={{fontSize: '0.6875rem', marginLeft: '0.5rem', padding: '0.125rem 0.5rem', background: 'var(--color-cream)', fontFamily: 'var(--font-sans)', textTransform: 'uppercase', letterSpacing: '0.06em'}}>
+                  Default
+                </span>
+              )}
+            </p>
+            {address.company && <p style={{color: 'var(--color-warm-gray)'}}>{address.company}</p>}
+            <p>{address.address1}</p>
+            {address.address2 && <p>{address.address2}</p>}
+            <p>{address.city}, {address.zoneCode} {address.zip}</p>
+            <p>{address.territoryCode}</p>
+            {address.phoneNumber && <p>{address.phoneNumber}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsEditing(true)}
+            style={{fontSize: '0.8125rem', color: 'var(--color-warm-gray)', textDecoration: 'underline', textUnderlineOffset: '3px', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit'}}
+          >
+            Edit
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div>
-      <legend>Existing addresses</legend>
-      {addresses.nodes.map((address) => (
-        <AddressForm
-          key={address.id}
-          addressId={address.id}
-          address={address}
-          defaultAddress={defaultAddress}
-        >
-          {({stateForMethod}) => (
-            <div>
-              <button
-                disabled={stateForMethod('PUT') !== 'idle'}
-                formMethod="PUT"
-                type="submit"
-              >
-                {stateForMethod('PUT') !== 'idle' ? 'Saving' : 'Save'}
-              </button>
-              <button
-                disabled={stateForMethod('DELETE') !== 'idle'}
-                formMethod="DELETE"
-                type="submit"
-              >
-                {stateForMethod('DELETE') !== 'idle' ? 'Deleting' : 'Delete'}
-              </button>
-            </div>
-          )}
-        </AddressForm>
-      ))}
+    <div style={{border: '1px solid var(--color-charcoal)', padding: '1.5rem'}}>
+      <h3 className="font-sans" style={{fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 500, color: 'var(--color-warm-gray)', marginBottom: '1rem'}}>
+        Edit Address
+      </h3>
+      <AddressForm addressId={address.id} address={address} defaultAddress={defaultAddress}>
+        {({stateForMethod}) => (
+          <div style={{display: 'flex', gap: '0.5rem', marginTop: '1rem', flexWrap: 'wrap'}}>
+            <button
+              disabled={stateForMethod('PUT') !== 'idle'}
+              formMethod="PUT"
+              type="submit"
+              className="btn-primary"
+              style={{width: 'auto', padding: '0.75rem 1.5rem'}}
+            >
+              {stateForMethod('PUT') !== 'idle' ? 'Saving...' : 'Save'}
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{padding: '0.75rem 1.5rem'}}
+              onClick={() => setIsEditing(false)}
+            >
+              Cancel
+            </button>
+            <button
+              disabled={stateForMethod('DELETE') !== 'idle'}
+              formMethod="DELETE"
+              type="submit"
+              style={{
+                marginLeft: 'auto',
+                fontSize: '0.75rem',
+                color: '#c53030',
+                textDecoration: 'underline',
+                textUnderlineOffset: '3px',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                padding: '0.75rem 0',
+              }}
+            >
+              {stateForMethod('DELETE') !== 'idle' ? 'Deleting...' : 'Delete Address'}
+            </button>
+          </div>
+        )}
+      </AddressForm>
     </div>
   );
 }
@@ -376,141 +327,68 @@ export function AddressForm({
   const action = useActionData<ActionResponse>();
   const error = action?.error?.[addressId];
   const isDefaultAddress = defaultAddress?.id === addressId;
+
   return (
     <Form id={addressId}>
-      <fieldset>
-        <input type="hidden" name="addressId" defaultValue={addressId} />
-        <label htmlFor="firstName">First name*</label>
-        <input
-          aria-label="First name"
-          autoComplete="given-name"
-          defaultValue={address?.firstName ?? ''}
-          id="firstName"
-          name="firstName"
-          placeholder="First name"
-          required
-          type="text"
-        />
-        <label htmlFor="lastName">Last name*</label>
-        <input
-          aria-label="Last name"
-          autoComplete="family-name"
-          defaultValue={address?.lastName ?? ''}
-          id="lastName"
-          name="lastName"
-          placeholder="Last name"
-          required
-          type="text"
-        />
-        <label htmlFor="company">Company</label>
-        <input
-          aria-label="Company"
-          autoComplete="organization"
-          defaultValue={address?.company ?? ''}
-          id="company"
-          name="company"
-          placeholder="Company"
-          type="text"
-        />
-        <label htmlFor="address1">Address line*</label>
-        <input
-          aria-label="Address line 1"
-          autoComplete="address-line1"
-          defaultValue={address?.address1 ?? ''}
-          id="address1"
-          name="address1"
-          placeholder="Address line 1*"
-          required
-          type="text"
-        />
-        <label htmlFor="address2">Address line 2</label>
-        <input
-          aria-label="Address line 2"
-          autoComplete="address-line2"
-          defaultValue={address?.address2 ?? ''}
-          id="address2"
-          name="address2"
-          placeholder="Address line 2"
-          type="text"
-        />
-        <label htmlFor="city">City*</label>
-        <input
-          aria-label="City"
-          autoComplete="address-level2"
-          defaultValue={address?.city ?? ''}
-          id="city"
-          name="city"
-          placeholder="City"
-          required
-          type="text"
-        />
-        <label htmlFor="zoneCode">State / Province*</label>
-        <input
-          aria-label="State/Province"
-          autoComplete="address-level1"
-          defaultValue={address?.zoneCode ?? ''}
-          id="zoneCode"
-          name="zoneCode"
-          placeholder="State / Province"
-          required
-          type="text"
-        />
-        <label htmlFor="zip">Zip / Postal Code*</label>
-        <input
-          aria-label="Zip"
-          autoComplete="postal-code"
-          defaultValue={address?.zip ?? ''}
-          id="zip"
-          name="zip"
-          placeholder="Zip / Postal Code"
-          required
-          type="text"
-        />
-        <label htmlFor="territoryCode">Country Code*</label>
-        <input
-          aria-label="Country code"
-          autoComplete="country"
-          defaultValue={address?.territoryCode ?? ''}
-          id="territoryCode"
-          name="territoryCode"
-          placeholder="Country"
-          required
-          type="text"
-          maxLength={2}
-        />
-        <label htmlFor="phoneNumber">Phone</label>
-        <input
-          aria-label="Phone Number"
-          autoComplete="tel"
-          defaultValue={address?.phoneNumber ?? ''}
-          id="phoneNumber"
-          name="phoneNumber"
-          placeholder="+16135551111"
-          pattern="^\+?[1-9]\d{3,14}$"
-          type="tel"
-        />
+      <input type="hidden" name="addressId" defaultValue={addressId} />
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem'}}>
         <div>
-          <input
-            defaultChecked={isDefaultAddress}
-            id="defaultAddress"
-            name="defaultAddress"
-            type="checkbox"
-          />
-          <label htmlFor="defaultAddress">Set as default address</label>
+          <label htmlFor={`firstName-${addressId}`} style={labelStyle}>First Name *</label>
+          <input id={`firstName-${addressId}`} name="firstName" type="text" autoComplete="given-name" defaultValue={address?.firstName ?? ''} required style={fieldStyle} />
         </div>
-        {error ? (
-          <p>
-            <mark>
-              <small>{error}</small>
-            </mark>
-          </p>
-        ) : (
-          <br />
-        )}
-        {children({
-          stateForMethod: (method) => (formMethod === method ? state : 'idle'),
-        })}
-      </fieldset>
+        <div>
+          <label htmlFor={`lastName-${addressId}`} style={labelStyle}>Last Name *</label>
+          <input id={`lastName-${addressId}`} name="lastName" type="text" autoComplete="family-name" defaultValue={address?.lastName ?? ''} required style={fieldStyle} />
+        </div>
+      </div>
+      <div style={{marginBottom: '1rem'}}>
+        <label htmlFor={`company-${addressId}`} style={labelStyle}>Company</label>
+        <input id={`company-${addressId}`} name="company" type="text" autoComplete="organization" defaultValue={address?.company ?? ''} style={fieldStyle} />
+      </div>
+      <div style={{marginBottom: '1rem'}}>
+        <label htmlFor={`address1-${addressId}`} style={labelStyle}>Address *</label>
+        <input id={`address1-${addressId}`} name="address1" type="text" autoComplete="address-line1" defaultValue={address?.address1 ?? ''} required style={fieldStyle} />
+      </div>
+      <div style={{marginBottom: '1rem'}}>
+        <label htmlFor={`address2-${addressId}`} style={labelStyle}>Apartment, suite, etc.</label>
+        <input id={`address2-${addressId}`} name="address2" type="text" autoComplete="address-line2" defaultValue={address?.address2 ?? ''} style={fieldStyle} />
+      </div>
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem'}}>
+        <div>
+          <label htmlFor={`city-${addressId}`} style={labelStyle}>City *</label>
+          <input id={`city-${addressId}`} name="city" type="text" autoComplete="address-level2" defaultValue={address?.city ?? ''} required style={fieldStyle} />
+        </div>
+        <div>
+          <label htmlFor={`zoneCode-${addressId}`} style={labelStyle}>State / Province *</label>
+          <input id={`zoneCode-${addressId}`} name="zoneCode" type="text" autoComplete="address-level1" defaultValue={address?.zoneCode ?? ''} required style={fieldStyle} />
+        </div>
+      </div>
+      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem'}}>
+        <div>
+          <label htmlFor={`zip-${addressId}`} style={labelStyle}>Zip / Postal Code *</label>
+          <input id={`zip-${addressId}`} name="zip" type="text" autoComplete="postal-code" defaultValue={address?.zip ?? ''} required style={fieldStyle} />
+        </div>
+        <div>
+          <label htmlFor={`territoryCode-${addressId}`} style={labelStyle}>Country Code *</label>
+          <input id={`territoryCode-${addressId}`} name="territoryCode" type="text" autoComplete="country" defaultValue={address?.territoryCode ?? ''} required maxLength={2} style={fieldStyle} placeholder="US" />
+        </div>
+      </div>
+      <div style={{marginBottom: '1rem'}}>
+        <label htmlFor={`phoneNumber-${addressId}`} style={labelStyle}>Phone</label>
+        <input id={`phoneNumber-${addressId}`} name="phoneNumber" type="tel" autoComplete="tel" defaultValue={address?.phoneNumber ?? ''} pattern="^\+?[1-9]\d{3,14}$" style={fieldStyle} placeholder="+16135551111" />
+      </div>
+      <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem'}}>
+        <input defaultChecked={isDefaultAddress} id={`defaultAddress-${addressId}`} name="defaultAddress" type="checkbox" style={{width: '16px', height: '16px', accentColor: 'var(--color-charcoal)'}} />
+        <label htmlFor={`defaultAddress-${addressId}`} style={{fontSize: '0.875rem'}}>Set as default address</label>
+      </div>
+      {error && (
+        <p role="alert" style={{color: '#c53030', fontSize: '0.875rem', marginTop: '0.5rem'}}>
+          {error}
+        </p>
+      )}
+      {children({
+        stateForMethod: (method) => (formMethod === method ? state : 'idle'),
+      })}
     </Form>
   );
 }

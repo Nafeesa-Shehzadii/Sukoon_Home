@@ -39,9 +39,21 @@ function SearchResultsArticles({
   }
 
   return (
-    <div className="search-result">
-      <h2>Articles</h2>
-      <div>
+    <div style={{marginBottom: '2.5rem'}}>
+      <h2
+        className="font-sans"
+        style={{
+          fontSize: '0.6875rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.12em',
+          fontWeight: 500,
+          color: 'var(--color-warm-gray)',
+          marginBottom: '1rem',
+        }}
+      >
+        Articles
+      </h2>
+      <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
         {articles?.nodes?.map((article) => {
           const articleUrl = urlWithTrackingParams({
             baseUrl: `/blogs/${article.handle}`,
@@ -50,15 +62,21 @@ function SearchResultsArticles({
           });
 
           return (
-            <div className="search-results-item" key={article.id}>
-              <Link prefetch="intent" to={articleUrl}>
+            <li key={article.id} style={{marginBottom: '0.75rem'}}>
+              <Link
+                prefetch="intent"
+                to={articleUrl}
+                style={{
+                  fontSize: '0.9375rem',
+                  transition: 'color 0.2s ease',
+                }}
+              >
                 {article.title}
               </Link>
-            </div>
+            </li>
           );
         })}
-      </div>
-      <br />
+      </ul>
     </div>
   );
 }
@@ -69,9 +87,21 @@ function SearchResultsPages({term, pages}: PartialSearchResult<'pages'>) {
   }
 
   return (
-    <div className="search-result">
-      <h2>Pages</h2>
-      <div>
+    <div style={{marginBottom: '2.5rem'}}>
+      <h2
+        className="font-sans"
+        style={{
+          fontSize: '0.6875rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.12em',
+          fontWeight: 500,
+          color: 'var(--color-warm-gray)',
+          marginBottom: '1rem',
+        }}
+      >
+        Pages
+      </h2>
+      <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
         {pages?.nodes?.map((page) => {
           const pageUrl = urlWithTrackingParams({
             baseUrl: `/pages/${page.handle}`,
@@ -80,15 +110,18 @@ function SearchResultsPages({term, pages}: PartialSearchResult<'pages'>) {
           });
 
           return (
-            <div className="search-results-item" key={page.id}>
-              <Link prefetch="intent" to={pageUrl}>
+            <li key={page.id} style={{marginBottom: '0.75rem'}}>
+              <Link
+                prefetch="intent"
+                to={pageUrl}
+                style={{fontSize: '0.9375rem'}}
+              >
                 {page.title}
               </Link>
-            </div>
+            </li>
           );
         })}
-      </div>
-      <br />
+      </ul>
     </div>
   );
 }
@@ -102,60 +135,131 @@ function SearchResultsProducts({
   }
 
   return (
-    <div className="search-result">
-      <h2>Products</h2>
+    <div style={{marginBottom: '2.5rem'}}>
+      <h2
+        className="font-sans"
+        style={{
+          fontSize: '0.6875rem',
+          textTransform: 'uppercase',
+          letterSpacing: '0.12em',
+          fontWeight: 500,
+          color: 'var(--color-warm-gray)',
+          marginBottom: '1rem',
+        }}
+      >
+        Products
+      </h2>
       <Pagination connection={products}>
         {({nodes, isLoading, NextLink, PreviousLink}) => {
-          const ItemsMarkup = nodes.map((product) => {
-            const productUrl = urlWithTrackingParams({
-              baseUrl: `/products/${product.handle}`,
-              trackingParams: product.trackingParameters,
-              term,
-            });
-
-            const price = product?.selectedOrFirstAvailableVariant?.price;
-            const image = product?.selectedOrFirstAvailableVariant?.image;
-
-            return (
-              <div className="search-results-item" key={product.id}>
-                <Link prefetch="intent" to={productUrl}>
-                  {image && (
-                    <Image data={image} alt={product.title} width={50} />
-                  )}
-                  <div>
-                    <p>{product.title}</p>
-                    <small>{price && <Money data={price} />}</small>
-                  </div>
-                </Link>
-              </div>
-            );
-          });
-
           return (
             <div>
-              <div>
+              <div style={{marginBottom: '1rem'}}>
                 <PreviousLink>
-                  {isLoading ? 'Loading...' : <span>↑ Load previous</span>}
+                  {isLoading ? (
+                    'Loading...'
+                  ) : (
+                    <span className="btn-outline" style={{fontSize: '0.6875rem', padding: '0.5rem 1.5rem'}}>
+                      Load previous
+                    </span>
+                  )}
                 </PreviousLink>
               </div>
-              <div>
-                {ItemsMarkup}
-                <br />
-              </div>
-              <div>
+              <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
+                {nodes.map((product) => {
+                  const productUrl = urlWithTrackingParams({
+                    baseUrl: `/products/${product.handle}`,
+                    trackingParams: product.trackingParameters,
+                    term,
+                  });
+
+                  const price =
+                    product?.selectedOrFirstAvailableVariant?.price;
+                  const image =
+                    product?.selectedOrFirstAvailableVariant?.image;
+
+                  return (
+                    <li
+                      key={product.id}
+                      style={{
+                        borderBottom: '1px solid var(--color-border)',
+                        padding: '1rem 0',
+                      }}
+                    >
+                      <Link
+                        prefetch="intent"
+                        to={productUrl}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '1rem',
+                        }}
+                      >
+                        {image && (
+                          <Image
+                            data={image}
+                            alt={product.title}
+                            width={80}
+                            height={80}
+                            style={{
+                              width: '80px',
+                              height: '80px',
+                              objectFit: 'cover',
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <div>
+                          <p
+                            style={{
+                              fontSize: '0.9375rem',
+                              fontWeight: 500,
+                              marginBottom: '0.25rem',
+                            }}
+                          >
+                            {product.title}
+                          </p>
+                          <span
+                            style={{
+                              fontSize: '0.8125rem',
+                              color: 'var(--color-warm-gray)',
+                            }}
+                          >
+                            {price && <Money data={price} />}
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div style={{marginTop: '1.5rem'}}>
                 <NextLink>
-                  {isLoading ? 'Loading...' : <span>Load more ↓</span>}
+                  {isLoading ? (
+                    'Loading...'
+                  ) : (
+                    <span className="btn-outline" style={{fontSize: '0.6875rem', padding: '0.5rem 1.5rem'}}>
+                      Load more
+                    </span>
+                  )}
                 </NextLink>
               </div>
             </div>
           );
         }}
       </Pagination>
-      <br />
     </div>
   );
 }
 
 function SearchResultsEmpty() {
-  return <p>No results, try a different search.</p>;
+  return (
+    <div style={{textAlign: 'center', padding: '3rem 0'}}>
+      <p className="font-serif" style={{fontSize: '1.25rem', marginBottom: '0.5rem'}}>
+        No results found
+      </p>
+      <p style={{color: 'var(--color-warm-gray)', fontSize: '0.875rem'}}>
+        Try a different search term or browse our collections.
+      </p>
+    </div>
+  );
 }

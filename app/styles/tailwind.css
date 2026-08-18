@@ -1,6 +1,18 @@
-/**
- * Configure Tailwind v4 in this file using CSS variables and directives:
- * https://tailwindcss.com/docs/v4-beta#css-first-configuration
- */
-
 @import 'tailwindcss';
+
+@theme {
+  /* Typography */
+  --font-serif: 'Playfair Display', 'Georgia', serif;
+  --font-sans: 'Inter', 'Helvetica Neue', 'Arial', sans-serif;
+
+  /* Brand Colors — warm neutrals */
+  --color-cream: #f7f5f3;
+  --color-cream-dark: #ede8e3;
+  --color-warm-gray: #6b6057;
+  --color-warm-light: #d4c5b9;
+  --color-charcoal: #2c2c2c;
+  --color-soft-black: #1a1a1a;
+  --color-white: #ffffff;
+  --color-border: #e8e4e0;
+  --color-accent: #9c8b7e;
+}

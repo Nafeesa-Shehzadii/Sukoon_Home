@@ -26,19 +26,21 @@ export function ProductItem({
       prefetch="intent"
       to={variantUrl}
     >
-      {image && (
-        <Image
-          alt={image.altText || product.title}
-          aspectRatio="1/1"
-          data={image}
-          loading={loading}
-          sizes="(min-width: 45em) 400px, 100vw"
-        />
-      )}
-      <h4>{product.title}</h4>
-      <small>
+      <div className="product-item-image">
+        {image && (
+          <Image
+            alt={image.altText || product.title}
+            aspectRatio="1/1"
+            data={image}
+            loading={loading}
+            sizes="(min-width: 64em) 25vw, (min-width: 48em) 33vw, 50vw"
+          />
+        )}
+      </div>
+      <h3>{product.title}</h3>
+      <span className="product-item-price">
         <Money data={product.priceRange.minVariantPrice} />
-      </small>
+      </span>
     </Link>
   );
 }

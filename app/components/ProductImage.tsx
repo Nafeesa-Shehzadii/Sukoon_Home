@@ -7,7 +7,14 @@ export function ProductImage({
   image: ProductVariantFragment['image'];
 }) {
   if (!image) {
-    return <div className="product-image" />;
+    return (
+      <div
+        className="product-image"
+        style={{background: 'var(--color-cream)', aspectRatio: '1/1'}}
+        role="img"
+        aria-label="Product image unavailable"
+      />
+    );
   }
   return (
     <div className="product-image">
@@ -16,7 +23,10 @@ export function ProductImage({
         aspectRatio="1/1"
         data={image}
         key={image.id}
-        sizes="(min-width: 45em) 50vw, 100vw"
+        loading="eager"
+        sizes="(min-width: 48em) 55vw, 100vw"
+        className="!rounded-none"
+        style={{width: '100%', height: 'auto'}}
       />
     </div>
   );
