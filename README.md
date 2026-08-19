@@ -196,11 +196,38 @@ Connected to **sukoon-home-hzd7sgw7.myshopify.com** via the Hydrogen sales chann
 
 ## Customer Account API
 
-The Customer Account API uses OAuth and requires a public HTTPS URL. On localhost, you must:
+The Customer Account API uses OAuth and requires a public HTTPS URL.
+
+### Local Development
 
 1. Run `yarn dev --customer-account-push` to create a tunnel
 2. Open the tunnel URL (`https://*.tryhydrogen.dev`) instead of `localhost:3000`
 3. The tunnel URL is automatically registered as a valid OAuth redirect URI
+
+### Production (Oxygen)
+
+After deploying to Oxygen, you must register the Oxygen URL as an authorized origin for the Customer Account API. Without this, customers will see a `redirect_uri mismatch` error when trying to log in.
+
+```bash
+npx shopify hydrogen customer-account-push --dev-origin "https://<your-storefront>.o2.myshopify.dev"
+```
+
+For this storefront:
+
+```bash
+npx shopify hydrogen customer-account-push --dev-origin "https://sukoon-home-headless-ed15f8aa631d62cb8fdf.o2.myshopify.dev"
+```
+
+This registers the callback URI (`/account/authorize`), JavaScript origin, and logout URI with Shopify's Customer Account API. You can verify the configuration in **Shopify Admin → Hydrogen → Sukoon Home Headless → Storefront settings → Customer Account API → Application setup**.
+
+### Auth Flow
+
+| Route | Action |
+|---|---|
+| `/account/login` | Redirects to Shopify's hosted OAuth login |
+| `/account/authorize` | Handles OAuth callback, exchanges code for tokens |
+| `/account/logout` | Clears session, redirects to homepage |
+| `/account` | Protected — redirects to login if unauthenticated |
 
 See the [Hydrogen Customer Account setup guide](https://shopify.dev/docs/custom-storefronts/building-with-the-customer-account-api/hydrogen#step-1-set-up-a-public-domain-for-local-development) for details.
 
