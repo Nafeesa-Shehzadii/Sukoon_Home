@@ -434,7 +434,7 @@ button.reset > * {
 }
 
 .cart-line img {
-  height: auto;
+  height: 100px;
   width: 80px;
   object-fit: cover;
   border-radius: 0;
@@ -933,6 +933,8 @@ button.reset > * {
 
 .product-image {
   background: var(--color-cream);
+  margin-bottom: 1.5rem;
+  align-self: start;
 }
 
 .product-image img {

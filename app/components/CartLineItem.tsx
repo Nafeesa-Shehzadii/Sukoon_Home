@@ -69,6 +69,35 @@ export function CartLineItem({
               </li>
             ))}
           </ul>
+          {/* Configurator attributes (visible ones — no _ prefix) */}
+          {line.attributes &&
+            line.attributes.filter((attr) => !attr.key.startsWith('_'))
+              .length > 0 && (
+              <ul
+                style={{
+                  listStyle: 'none',
+                  padding: 0,
+                  margin: '0.375rem 0 0',
+                  borderTop: '1px solid var(--color-border)',
+                  paddingTop: '0.375rem',
+                }}
+              >
+                {line.attributes
+                  .filter((attr) => !attr.key.startsWith('_'))
+                  .map((attr) => (
+                    <li key={attr.key} style={{marginBottom: '0.125rem'}}>
+                      <small
+                        style={{
+                          fontSize: '0.6875rem',
+                          color: 'var(--color-accent)',
+                        }}
+                      >
+                        {attr.key}: {attr.value}
+                      </small>
+                    </li>
+                  ))}
+              </ul>
+            )}
           <div style={{marginTop: '0.375rem'}}>
             <ProductPrice price={line?.cost?.totalAmount} />
           </div>

@@ -20,7 +20,6 @@ export function ProductImage({
     <div className="product-image">
       <Image
         alt={image.altText || 'Product Image'}
-        aspectRatio="1/1"
         data={image}
         key={image.id}
         loading="eager"

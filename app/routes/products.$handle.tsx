@@ -11,8 +11,13 @@ import {
 import {ProductPrice} from '~/components/ProductPrice';
 import {ProductImage} from '~/components/ProductImage';
 import {ProductForm} from '~/components/ProductForm';
+import {ProductConfigurator} from '~/components/ProductConfigurator';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
-import {useState} from 'react';
+import {PRODUCT_CONFIGURATOR_QUERY} from '~/lib/configurator-queries';
+import {parseConfiguratorMetaobject} from '~/lib/configurator-utils';
+import type {ConfiguratorTemplate} from '~/lib/configurator-types';
+import {Suspense, useState} from 'react';
+import {Await} from 'react-router';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const product = data?.product;
@@ -92,11 +97,35 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 }
 
 function loadDeferredData({context, params}: Route.LoaderArgs) {
-  return {};
+  const {handle} = params;
+  const {storefront} = context;
+
+  // Fetch configurator template data (deferred — not needed for initial paint)
+  const configuratorPromise = handle
+    ? storefront
+        .query(PRODUCT_CONFIGURATOR_QUERY, {variables: {handle}})
+        .then((result: {product?: {metafield?: {reference?: Record<string, unknown>}}}) => {
+          console.log('[Configurator] Raw result:', JSON.stringify(result, null, 2));
+          const ref = result?.product?.metafield?.reference;
+          if (!ref) {
+            console.log('[Configurator] No metafield reference found for handle:', handle);
+            return null;
+          }
+          const parsed = parseConfiguratorMetaobject(ref);
+          console.log('[Configurator] Parsed template:', parsed?.name, 'status:', parsed?.status);
+          return parsed;
+        })
+        .catch((err) => {
+          console.error('[Configurator] Query error:', err);
+          return null;
+        })
+    : Promise.resolve(null);
+
+  return {configuratorPromise};
 }
 
 export default function Product() {
-  const {product} = useLoaderData<typeof loader>();
+  const {product, configuratorPromise} = useLoaderData<typeof loader>();
 
   const selectedVariant = useOptimisticVariant(
     product.selectedOrFirstAvailableVariant,
@@ -142,10 +171,37 @@ export default function Product() {
             background: 'var(--color-border)',
           }}
         />
-        <ProductForm
-          productOptions={productOptions}
-          selectedVariant={selectedVariant}
-        />
+        <Suspense
+          fallback={
+            <ProductForm
+              productOptions={productOptions}
+              selectedVariant={selectedVariant}
+            />
+          }
+        >
+          <Await resolve={configuratorPromise}>
+            {(configuratorTemplate: ConfiguratorTemplate | null) =>
+              configuratorTemplate &&
+              configuratorTemplate.status === 'active' ? (
+                <ProductConfigurator
+                  template={configuratorTemplate}
+                  basePrice={parseFloat(
+                    selectedVariant?.price?.amount ?? '0',
+                  )}
+                  currencyCode={
+                    selectedVariant?.price?.currencyCode ?? 'USD'
+                  }
+                  selectedVariant={selectedVariant}
+                />
+              ) : (
+                <ProductForm
+                  productOptions={productOptions}
+                  selectedVariant={selectedVariant}
+                />
+              )
+            }
+          </Await>
+        </Suspense>
         <div style={{marginTop: '2rem'}}>
           <Accordion title="Description" defaultOpen>
             <div
